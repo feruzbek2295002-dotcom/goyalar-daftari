@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="G'oyalar" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>G'oyalar Daftari</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 16px;
+      padding-bottom: env(safe-area-inset-bottom, 16px);
+      padding-top: env(safe-area-inset-top, 16px);
+    }
+    .container { max-width: 600px; margin: 0 auto; }
+    h1 {
+      font-size: 24px;
+      margin-bottom: 4px;
+      background: linear-gradient(135deg, #818cf8, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle { font-size: 13px; color: #64748b; margin-bottom: 20px; }
+    .input-wrap {
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 16px;
+      border: 1px solid #334155;
+    }
+    textarea {
+      width: 100%;
+      min-height: 80px;
+      background: transparent;
+      border: none;
+      color: #e2e8f0;
+      font-size: 16px;
+      resize: none;
+      outline: none;
+      font-family: inherit;
+    }
+    textarea::placeholder { color: #64748b; }
+    .btn-row { display: flex; gap: 8px; margin-top: 12px; }
+    button {
+      padding: 12px 20px;
+      border-radius: 12px;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      font-family: inherit;
+    }
+    button:active { opacity: 0.7; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1, #a855f7);
+      color: white;
+      flex: 1;
+    }
+    .btn-icon {
+      background: #334155;
+      color: #e2e8f0;
+      padding: 12px;
+      min-width: 44px;
+    }
+    .filters {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .filters::-webkit-scrollbar { display: none; }
+    .filter-chip {
+      padding: 6px 12px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      font-size: 13px;
+      color: #94a3b8;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .filter-chip.active {
+      background: #6366f1;
+      border-color: #6366f1;
+      color: white;
+    }
+    .ideas-list { display: flex; flex-direction: column; gap: 8px; }
+    .idea-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 14px;
+      animation: slideIn 0.3s ease-out;
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .idea-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .category-badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    .idea-text { font-size: 15px; line-height: 1.5; word-wrap: break-word; }
+    .idea-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      font-size: 11px;
+      color: #64748b;
+    }
+    .delete-btn {
+      background: transparent;
+      color: #ef4444;
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+    .empty {
+      text-align: center;
+      padding: 40px 20px;
+      color: #64748b;
+    }
+    .loading {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 2px solid #475569;
+      border-top-color: #818cf8;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-bg.show { display: flex; }
+    .modal {
+      background: #1e293b;
+      border-radius: 16px;
+      padding: 20px;
+      max-width: 400px;
+      width: 100%;
+      border: 1px solid #334155;
+    }
+    .modal h2 { font-size: 18px; margin-bottom: 12px; }
+    .modal label {
+      display: block;
+      font-size: 13px;
+      color: #94a3b8;
+      margin-bottom: 4px;
+      margin-top: 12px;
+    }
+    .modal input {
+      width: 100%;
+      padding: 10px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      color: #e2e8f0;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      border: 1px solid #334155;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      z-index: 200;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
+    .toast.error { border-color: #ef4444; color: #fca5a5; }
+    .toast.success { border-color: #10b981; color: #6ee7b7; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>💡 G'oyalar Daftari</h1>
+    <p class="subtitle" id="status">Sozlash kerak — ⚙️ tugmasini bosing</p>
+
+    <div class="input-wrap">
+      <textarea id="ideaInput" placeholder="G'oyangizni yozing..."></textarea>
+      <div class="btn-row">
+        <button class="btn-primary" id="saveBtn">Saqlash</button>
+        <button class="btn-icon" id="syncBtn" title="Yangilash">🔄</button>
+        <button class="btn-icon" id="settingsBtn" title="Sozlamalar">⚙️</button>
+      </div>
+    </div>
+
+    <div class="filters" id="filters"></div>
+    <div class="ideas-list" id="ideasList"></div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-bg" id="settingsModal">
+    <div class="modal">
+      <h2>⚙️ Sozlamalar</h2>
+      <label>Supabase URL</label>
+      <input type="text" id="supabaseUrl" placeholder="https://xxx.supabase.co" />
+      <label>Supabase Key</label>
+      <input type="text" id="supabaseKey" placeholder="sb_publishable_... yoki eyJ..." />
+      <label>OpenAI API Key</label>
+      <input type="password" id="openaiKey" placeholder="sk-proj-..." />
+      <div class="btn-row" style="margin-top: 16px;">
+        <button class="btn-primary" id="saveSettingsBtn">Saqlash</button>
+        <button class="btn-icon" id="closeSettingsBtn">✕</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ====== Kategoriya konfiguratsiyasi ======
+    const CATEGORIES = {
+      'Biznes': { color: '#3b82f6', bg: '#1e3a8a', emoji: '💼' },
+      'Texnologiya': { color: '#8b5cf6', bg: '#4c1d95', emoji: '⚡' },
+      'Ijodiy': { color: '#ec4899', bg: '#831843', emoji: '🎨' },
+      'Shaxsiy': { color: '#10b981', bg: '#064e3b', emoji: '🌱' },
+      'Ta\'lim': { color: '#f59e0b', bg: '#78350f', emoji: '📚' },
+      'Sog\'liq': { color: '#ef4444', bg: '#7f1d1d', emoji: '💪' },
+      'Sayohat': { color: '#06b6d4', bg: '#164e63', emoji: '✈️' },
+      'Moliya': { color: '#84cc16', bg: '#365314', emoji: '💰' },
+      'Boshqa': { color: '#94a3b8', bg: '#334155', emoji: '💡' }
+    };
+
+    // ====== State ======
+    let settings = JSON.parse(localStorage.getItem('settings') || '{}');
+    let ideas = [];
+    let activeFilter = 'all';
+
+    // ====== DOM helpers ======
+    const $ = (id) => document.getElementById(id);
+    const showToast = (msg, type = '') => {
+      const t = $('toast');
+      t.textContent = msg;
+      t.className = 'toast show ' + type;
+      setTimeout(() => t.classList.remove('show'), 2500);
+    };
+
+    // ====== Supabase REST helpers ======
+    async function supabaseFetch(path, options = {}) {
+      if (!settings.supabaseUrl || !settings.supabaseKey) {
+        throw new Error('Supabase sozlanmagan');
+      }
+      const url = settings.supabaseUrl.replace(/\/$/, '') + '/rest/v1' + path;
+      const res = await fetch(url, {
+        ...options,
+        headers: {
+          'apikey': settings.supabaseKey,
+          'Authorization': 'Bearer ' + settings.supabaseKey,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=representation',
+          ...(options.headers || {})
+        }
+      });
+      if (!res.ok) {
+        const err = await res.text();
+        throw new Error('Supabase: ' + res.status + ' — ' + err);
+      }
+      return res.json();
+    }
+
+    async function loadIdeas() {
+      try {
+        const data = await supabaseFetch('/ideas?order=created_at.desc');
+        ideas = data;
+        render();
+        $('status').textContent = `${ideas.length} ta g'oya`;
+      } catch (e) {
+        showToast(e.message, 'error');
+        $('status').textContent = '⚠️ Ulanish xatosi';
+      }
+    }
+
+    async function saveIdea(text, category) {
+      const data = await supabaseFetch('/ideas', {
+        method: 'POST',
+        body: JSON.stringify({ text, category })
+      });
+      return data[0];
+    }
+
+    async function deleteIdea(id) {
+      await supabaseFetch('/ideas?id=eq.' + id, { method: 'DELETE' });
+    }
+
+    // ====== OpenAI kategoriyalash ======
+    async function categorizeWithAI(text) {
+      if (!settings.openaiKey) {
+        return 'Boshqa';
+      }
+      const categoryList = Object.keys(CATEGORIES).join(', ');
+      try {
+        const res = await fetch('https://api.openai.com/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + settings.openaiKey
+          },
+          body: JSON.stringify({
+            model: 'gpt-4o-mini',
+            messages: [
+              {
+                role: 'system',
+                content: `Sen g'oyalarni kategoriyalashtirasan. Foydalanuvchi g'oyasini o'qib, faqat bitta kategoriya nomini qaytar (boshqa hech narsa yozmagin). Mavjud kategoriyalar: ${categoryList}. Faqat kategoriya nomi, qo'shtirnoqlar yoki nuqtalarsiz.`
+              },
+              { role: 'user', content: text }
+            ],
+            max_tokens: 20,
+            temperature: 0.3
+          })
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          console.error('OpenAI error:', err);
+          return 'Boshqa';
+        }
+        const data = await res.json();
+        const cat = data.choices[0].message.content.trim().replace(/['".,]/g, '');
+        return CATEGORIES[cat] ? cat : 'Boshqa';
+      } catch (e) {
+        console.error(e);
+        return 'Boshqa';
+      }
+    }
+
+    // ====== Render ======
+    function render() {
+      // Filterlar
+      const counts = { all: ideas.length };
+      ideas.forEach(i => counts[i.category] = (counts[i.category] || 0) + 1);
+      const filtersEl = $('filters');
+      filtersEl.innerHTML = '';
+      const allChip = document.createElement('div');
+      allChip.className = 'filter-chip ' + (activeFilter === 'all' ? 'active' : '');
+      allChip.textContent = `Hammasi (${counts.all})`;
+      allChip.onclick = () => { activeFilter = 'all'; render(); };
+      filtersEl.appendChild(allChip);
+      Object.keys(CATEGORIES).forEach(cat => {
+        if (!counts[cat]) return;
+        const chip = document.createElement('div');
+        chip.className = 'filter-chip ' + (activeFilter === cat ? 'active' : '');
+        chip.textContent = `${CATEGORIES[cat].emoji} ${cat} (${counts[cat]})`;
+        chip.onclick = () => { activeFilter = cat; render(); };
+        filtersEl.appendChild(chip);
+      });
+
+      // Ideyalar
+      const listEl = $('ideasList');
+      listEl.innerHTML = '';
+      const filtered = activeFilter === 'all' ? ideas : ideas.filter(i => i.category === activeFilter);
+      if (!filtered.length) {
+        listEl.innerHTML = '<div class="empty">Hozircha g\'oya yo\'q.<br>Birinchisini yozing!</div>';
+        return;
+      }
+      filtered.forEach(idea => {
+        const cat = CATEGORIES[idea.category] || CATEGORIES['Boshqa'];
+        const card = document.createElement('div');
+        card.className = 'idea-card';
+        const date = new Date(idea.created_at).toLocaleString('uz-UZ', {
+          month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+        card.innerHTML = `
+          <div class="idea-header">
+            <span class="category-badge" style="background: ${cat.bg}; color: ${cat.color};">
+              ${cat.emoji} ${idea.category}
+            </span>
+          </div>
+          <div class="idea-text"></div>
+          <div class="idea-meta">
+            <span>${date}</span>
+            <button class="delete-btn" data-id="${idea.id}">O'chirish</button>
+          </div>
+        `;
+        card.querySelector('.idea-text').textContent = idea.text;
+        card.querySelector('.delete-btn').onclick = async () => {
+          if (!confirm("O'chirishni tasdiqlaysizmi?")) return;
+          try {
+            await deleteIdea(idea.id);
+            ideas = ideas.filter(i => i.id !== idea.id);
+            render();
+            showToast("O'chirildi", 'success');
+          } catch (e) {
+            showToast(e.message, 'error');
+          }
+        };
+        listEl.appendChild(card);
+      });
+    }
+
+    // ====== Events ======
+    $('saveBtn').onclick = async () => {
+      const text = $('ideaInput').value.trim();
+      if (!text) return;
+      if (!settings.supabaseUrl) {
+        showToast('Avval sozlamalarni kiriting', 'error');
+        $('settingsModal').classList.add('show');
+        return;
+      }
+      const btn = $('saveBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loading"></span>';
+      try {
+        const category = await categorizeWithAI(text);
+        const saved = await saveIdea(text, category);
+        ideas.unshift(saved);
+        $('ideaInput').value = '';
+        render();
+        $('status').textContent = `${ideas.length} ta g'oya`;
+        showToast(`✓ ${CATEGORIES[category].emoji} ${category}`, 'success');
+      } catch (e) {
+        showToast(e.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Saqlash';
+      }
+    };
+
+    $('ideaInput').addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') $('saveBtn').click();
+    });
+
+    $('syncBtn').onclick = loadIdeas;
+
+    $('settingsBtn').onclick = () => {
+      $('supabaseUrl').value = settings.supabaseUrl || '';
+      $('supabaseKey').value = settings.supabaseKey || '';
+      $('openaiKey').value = settings.openaiKey || '';
+      $('settingsModal').classList.add('show');
+    };
+
+    $('closeSettingsBtn').onclick = () => $('settingsModal').classList.remove('show');
+
+    $('saveSettingsBtn').onclick = () => {
+      settings = {
+        supabaseUrl: $('supabaseUrl').value.trim(),
+        supabaseKey: $('supabaseKey').value.trim(),
+        openaiKey: $('openaiKey').value.trim()
+      };
+      localStorage.setItem('settings', JSON.stringify(settings));
+      $('settingsModal').classList.remove('show');
+      showToast('Saqlandi', 'success');
+      loadIdeas();
+    };
+
+    // ====== Service Worker (offline) ======
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    // ====== Init ======
+    if (settings.supabaseUrl) {
+      loadIdeas();
+    }
+  </script>
+</body>
+</html>
